@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if fragrance else 'New' }} Fragrance - Candle Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-droplet"></i> {{ 'Edit' if fragrance else 'New' }} Fragrance
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="house_id" class="form-label">Candle House <span class="text-danger">*</span></label>
+                            <select class="form-select" id="house_id" name="house_id" required>
+                                <option value="">Select house...</option>
+                                {% for house in houses %}
+                                <option value="{{ house.id }}"
+                                        {% if (fragrance and fragrance.house_id == house.id) or preselect_house_id == house.id %}selected{% endif %}>
+                                    {{ house.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" required
+                                   value="{{ fragrance.name if fragrance else '' }}" placeholder="e.g., Baies">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="2"
+                                  placeholder="Fragrance description...">{{ fragrance.description if fragrance else '' }}</textarea>
+                    </div>
+
+                    <h6 class="text-muted mb-3">Fragrance Notes</h6>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="notes_top" class="form-label">Top Notes</label>
+                            <input type="text" class="form-control" id="notes_top" name="notes_top"
+                                   value="{{ fragrance.notes_top if fragrance else '' }}"
+                                   placeholder="e.g., bergamot, lemon">
+                            <small class="text-muted">First impression scents</small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="notes_middle" class="form-label">Middle Notes</label>
+                            <input type="text" class="form-control" id="notes_middle" name="notes_middle"
+                                   value="{{ fragrance.notes_middle if fragrance else '' }}"
+                                   placeholder="e.g., rose, jasmine">
+                            <small class="text-muted">Heart of the fragrance</small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="notes_base" class="form-label">Base Notes</label>
+                            <input type="text" class="form-control" id="notes_base" name="notes_base"
+                                   value="{{ fragrance.notes_base if fragrance else '' }}"
+                                   placeholder="e.g., sandalwood, musk">
+                            <small class="text-muted">Long-lasting foundation</small>
+                        </div>
+                    </div>
+
+                    <h6 class="text-muted mb-3">Details</h6>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label for="price_usd" class="form-label">Price (USD)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" step="0.01" class="form-control" id="price_usd" name="price_usd"
+                                       value="{{ fragrance.price_usd if fragrance and fragrance.price_usd else '' }}">
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="size_oz" class="form-label">Size (oz)</label>
+                            <input type="number" step="0.1" class="form-control" id="size_oz" name="size_oz"
+                                   value="{{ fragrance.size_oz if fragrance and fragrance.size_oz else '' }}">
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="release_year" class="form-label">Release Year</label>
+                            <input type="number" min="1900" max="2100" class="form-control" id="release_year" name="release_year"
+                                   value="{{ fragrance.release_year if fragrance and fragrance.release_year else '' }}">
+                        </div>
+                        <div class="col-md-3 mb-3 d-flex align-items-end">
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="discontinued" name="discontinued"
+                                       {% if fragrance and fragrance.discontinued %}checked{% endif %}>
+                                <label class="form-check-label" for="discontinued">Discontinued</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('fragrances.view_fragrance', fragrance_id=fragrance.id) if fragrance else url_for('fragrances.list_fragrances') }}"
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg"></i> {{ 'Save Changes' if fragrance else 'Create Fragrance' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

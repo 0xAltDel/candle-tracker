@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}{{ fragrance.name }} - Candle Tracker{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('houses.list_houses') }}">Houses</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('houses.view_house', house_id=fragrance.house_id) }}">{{ fragrance.house.name }}</a></li>
+        <li class="breadcrumb-item active">{{ fragrance.name }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <!-- Main Content -->
+    <div class="col-lg-8">
+        <!-- Fragrance Info Card -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-droplet"></i> {{ fragrance.name }}</span>
+                <div>
+                    {% if fragrance.discontinued %}
+                    <span class="badge bg-secondary me-2">Discontinued</span>
+                    {% endif %}
+                    <a href="{{ url_for('fragrances.edit_fragrance', fragrance_id=fragrance.id) }}"
+                       class="btn btn-sm btn-outline-light">
+                        <i class="bi bi-pencil"></i> Edit
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p>
+                            <strong>House:</strong>
+                            <a href="{{ url_for('houses.view_house', house_id=fragrance.house_id) }}">
+                                {{ fragrance.house.name }}
+                            </a>
+                            {% if fragrance.house.price_tier %}
+                            <span class="badge badge-{{ fragrance.house.price_tier }}">{{ fragrance.house.price_tier }}</span>
+                            {% endif %}
+                        </p>
+                        {% if fragrance.release_year %}
+                        <p><strong>Release Year:</strong> {{ fragrance.release_year }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        {% if fragrance.price_usd %}
+                        <p>
+                            <strong>Price:</strong> ${{ "%.2f"|format(fragrance.price_usd) }}
+                            {% if fragrance.size_oz %} ({{ fragrance.size_oz }} oz){% endif %}
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if fragrance.description %}
+                <p>{{ fragrance.description }}</p>
+                {% endif %}
+
+                {% if fragrance.notes_top or fragrance.notes_middle or fragrance.notes_base %}
+                <hr>
+                <h6 class="text-muted mb-3">Fragrance Notes</h6>
+                <div class="notes-section">
+                    {% if fragrance.notes_top %}
+                    <div class="note-group">
+                        <h6>Top</h6>
+                        <p class="mb-0">{{ fragrance.notes_top }}</p>
+                    </div>
+                    {% endif %}
+                    {% if fragrance.notes_middle %}
+                    <div class="note-group">
+                        <h6>Middle</h6>
+                        <p class="mb-0">{{ fragrance.notes_middle }}</p>
+                    </div>
+                    {% endif %}
+                    {% if fragrance.notes_base %}
+                    <div class="note-group">
+                        <h6>Base</h6>
+                        <p class="mb-0">{{ fragrance.notes_base }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Social Score -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> Social Score
+            </div>
+            <div class="card-body text-center">
+                {% if latest_score and latest_score.composite_score %}
+                <div class="score-badge bg-primary text-white mb-3">
+                    {{ "%.1f"|format(latest_score.composite_score) }}
+                </div>
+                {% if latest_score.classification %}
+                <span class="badge badge-{{ latest_score.classification }}">
+                    {{ latest_score.classification|replace('_', ' ')|title }}
+                </span>
+                {% endif %}
+                <hr>
+                <div class="row text-start">
+                    <div class="col-6">
+                        <small class="text-muted">Mentions</small>
+                        <p class="mb-0 fw-bold">{{ latest_score.mention_count }}</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">Engagement</small>
+                        <p class="mb-0 fw-bold">{{ latest_score.engagement_total }}</p>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <small class="text-muted">Sentiment</small>
+                        <p class="mb-0 fw-bold {% if latest_score.sentiment_avg > 0 %}sentiment-positive{% elif latest_score.sentiment_avg < 0 %}sentiment-negative{% endif %}">
+                            {{ "%.2f"|format(latest_score.sentiment_avg) if latest_score.sentiment_avg else '-' }}
+                        </p>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <small class="text-muted">Authors</small>
+                        <p class="mb-0 fw-bold">{{ latest_score.unique_authors }}</p>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No social data yet</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Score History Chart -->
+        {% if score_history %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> Score History
+            </div>
+            <div class="card-body">
+                <canvas id="scoreChart" height="200"></canvas>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Aliases -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-tags"></i> Aliases
+            </div>
+            <div class="card-body">
+                {% if aliases %}
+                <div class="mb-3">
+                    {% for alias in aliases %}
+                    <span class="badge bg-secondary me-1 mb-1">
+                        {{ alias.alias }}
+                        <form method="POST" action="{{ url_for('fragrances.delete_alias', fragrance_id=fragrance.id, alias_id=alias.id) }}"
+                              class="d-inline" onsubmit="return confirm('Delete this alias?')">
+                            <button type="submit" class="btn-close btn-close-white" style="font-size: 0.5rem;"></button>
+                        </form>
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <form method="POST" action="{{ url_for('fragrances.add_alias', fragrance_id=fragrance.id) }}" class="input-group">
+                    <input type="text" name="alias" class="form-control form-control-sm" placeholder="Add alias...">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-plus"></i>
+                    </button>
+                </form>
+                <small class="text-muted">Aliases help match mentions</small>
+            </div>
+        </div>
+
+        <!-- Delete Button -->
+        <div class="card border-danger">
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('fragrances.delete_fragrance', fragrance_id=fragrance.id) }}"
+                      onsubmit="return confirm('Delete {{ fragrance.name }}?')">
+                    <button type="submit" class="btn btn-outline-danger w-100">
+                        <i class="bi bi-trash"></i> Delete Fragrance
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if score_history %}
+<script>
+const ctx = document.getElementById('scoreChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: [{% for s in score_history %}'{{ s.score_date.strftime("%m/%d") }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Score',
+            data: [{% for s in score_history %}{{ s.composite_score or 0 }}{% if not loop.last %}, {% endif %}{% endfor %}],
+            borderColor: '#8B4513',
+            backgroundColor: 'rgba(139, 69, 19, 0.1)',
+            fill: true,
+            tension: 0.3
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 100
+            }
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

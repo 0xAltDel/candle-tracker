@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Candle Houses - Candle Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-building"></i> Candle Houses</h1>
+    <a href="{{ url_for('houses.create_house') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Add House
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" class="form-control" placeholder="House name..."
+                       value="{{ current_filters.search }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Price Tier</label>
+                <select name="price_tier" class="form-select">
+                    <option value="">All Tiers</option>
+                    {% for tier in price_tiers %}
+                    <option value="{{ tier }}" {% if current_filters.price_tier == tier %}selected{% endif %}>
+                        {{ tier|capitalize }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Country</label>
+                <select name="country" class="form-select">
+                    <option value="">All Countries</option>
+                    {% for country in countries %}
+                    <option value="{{ country }}" {% if current_filters.country == country %}selected{% endif %}>
+                        {{ country }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-search"></i> Filter
+                </button>
+                <a href="{{ url_for('houses.list_houses') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Houses Table -->
+<div class="card">
+    <div class="card-body">
+        <table id="housesTable" class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Country</th>
+                    <th>Price Tier</th>
+                    <th>Fragrances</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for house in houses %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('houses.view_house', house_id=house.id) }}" class="fw-bold">
+                            {{ house.name }}
+                        </a>
+                        {% if house.website %}
+                        <a href="{{ house.website }}" target="_blank" class="ms-1 text-muted">
+                            <i class="bi bi-box-arrow-up-right"></i>
+                        </a>
+                        {% endif %}
+                    </td>
+                    <td>{{ house.country or '-' }}</td>
+                    <td>
+                        {% if house.price_tier %}
+                        <span class="badge badge-{{ house.price_tier }}">{{ house.price_tier }}</span>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>{{ house.fragrances.count() }}</td>
+                    <td>
+                        <a href="{{ url_for('houses.edit_house', house_id=house.id) }}"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">
+                        No candle houses found. <a href="{{ url_for('houses.create_house') }}">Add one!</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#housesTable').DataTable({
+        paging: true,
+        pageLength: 25,
+        order: [[0, 'asc']],
+        columnDefs: [
+            { orderable: false, targets: -1 }
+        ]
+    });
+});
+</script>
+{% endblock %}

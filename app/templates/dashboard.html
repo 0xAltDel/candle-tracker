@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Candle Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-speedometer2"></i> Dashboard</h1>
+    {% if latest_date %}
+    <span class="text-muted">Last scored: {{ latest_date.strftime('%B %d, %Y') }}</span>
+    {% endif %}
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="card-title mb-0">{{ house_count }}</h3>
+                <p class="text-muted mb-0">Candle Houses</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="card-title mb-0">{{ fragrance_count }}</h3>
+                <p class="text-muted mb-0">Fragrances</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="card-title mb-0">{{ mention_count }}</h3>
+                <p class="text-muted mb-0">Mentions Tracked</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if not latest_date %}
+<!-- No Data Message -->
+<div class="alert alert-info">
+    <h4 class="alert-heading"><i class="bi bi-info-circle"></i> No Social Data Yet</h4>
+    <p>Social scores haven't been calculated yet. To get started:</p>
+    <ol>
+        <li>Add some candle houses and fragrances</li>
+        <li>Configure your Reddit API credentials in <code>.env</code></li>
+        <li>Run <code>python jobs/fetch_reddit.py</code> to fetch mentions</li>
+        <li>Run <code>python jobs/calculate_scores.py</code> to calculate scores</li>
+    </ol>
+    <hr>
+    <p class="mb-0">
+        <a href="{{ url_for('houses.create_house') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add First House
+        </a>
+    </p>
+</div>
+{% else %}
+
+<div class="row">
+    <!-- Left Column -->
+    <div class="col-lg-8">
+        <!-- Top Houses -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-trophy"></i> Top Candle Houses
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>House</th>
+                            <th>Score</th>
+                            <th>Sentiment</th>
+                            <th>Mentions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in top_houses %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                <a href="{{ url_for('houses.view_house', house_id=item.house.id) }}">
+                                    {{ item.house.name }}
+                                </a>
+                                {% if item.house.price_tier %}
+                                <span class="badge badge-{{ item.house.price_tier }}">{{ item.house.price_tier }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-primary">{{ "%.1f"|format(item.score.composite_score or 0) }}</span>
+                            </td>
+                            <td>
+                                {% if item.score.sentiment_avg is not none %}
+                                    {% if item.score.sentiment_avg > 0.1 %}
+                                    <span class="sentiment-positive"><i class="bi bi-emoji-smile"></i> {{ "%.2f"|format(item.score.sentiment_avg) }}</span>
+                                    {% elif item.score.sentiment_avg < -0.1 %}
+                                    <span class="sentiment-negative"><i class="bi bi-emoji-frown"></i> {{ "%.2f"|format(item.score.sentiment_avg) }}</span>
+                                    {% else %}
+                                    <span class="sentiment-neutral"><i class="bi bi-emoji-neutral"></i> {{ "%.2f"|format(item.score.sentiment_avg) }}</span>
+                                    {% endif %}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td>{{ item.score.mention_count }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted">No data available</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Top Fragrances -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-star"></i> Top Fragrances
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Fragrance</th>
+                            <th>House</th>
+                            <th>Score</th>
+                            <th>Sentiment</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in top_fragrances %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                <a href="{{ url_for('fragrances.view_fragrance', fragrance_id=item.fragrance.id) }}">
+                                    {{ item.fragrance.name }}
+                                </a>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('houses.view_house', house_id=item.fragrance.house_id) }}">
+                                    {{ item.fragrance.house.name }}
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge bg-primary">{{ "%.1f"|format(item.score.composite_score or 0) }}</span>
+                            </td>
+                            <td>
+                                {% if item.score.sentiment_avg is not none %}
+                                    {% if item.score.sentiment_avg > 0.1 %}
+                                    <span class="sentiment-positive">{{ "%.2f"|format(item.score.sentiment_avg) }}</span>
+                                    {% elif item.score.sentiment_avg < -0.1 %}
+                                    <span class="sentiment-negative">{{ "%.2f"|format(item.score.sentiment_avg) }}</span>
+                                    {% else %}
+                                    <span class="sentiment-neutral">{{ "%.2f"|format(item.score.sentiment_avg) }}</span>
+                                    {% endif %}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted">No data available</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column - Discovery Sections -->
+    <div class="col-lg-4">
+        <!-- Trending -->
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-graph-up-arrow"></i> Trending Now
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for item in trending %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        {% if item.type == 'house' %}
+                        <a href="{{ url_for('houses.view_house', house_id=item.entity.id) }}">
+                            <i class="bi bi-building"></i> {{ item.entity.name }}
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('fragrances.view_fragrance', fragrance_id=item.entity.id) }}">
+                            <i class="bi bi-droplet"></i> {{ item.entity.name }}
+                        </a>
+                        {% endif %}
+                    </div>
+                    <span class="badge bg-warning text-dark">+{{ item.score.mention_count }}</span>
+                </li>
+                {% else %}
+                <li class="list-group-item text-muted">No trending items</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Hidden Gems -->
+        <div class="card mb-4">
+            <div class="card-header" style="background-color: #20c997; color: white;">
+                <i class="bi bi-gem"></i> Hidden Gems
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for item in hidden_gems %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        {% if item.type == 'house' %}
+                        <a href="{{ url_for('houses.view_house', house_id=item.entity.id) }}">
+                            <i class="bi bi-building"></i> {{ item.entity.name }}
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('fragrances.view_fragrance', fragrance_id=item.entity.id) }}">
+                            <i class="bi bi-droplet"></i> {{ item.entity.name }}
+                        </a>
+                        {% endif %}
+                    </div>
+                    <span class="sentiment-positive">
+                        <i class="bi bi-heart-fill"></i> {{ "%.2f"|format(item.score.sentiment_avg) }}
+                    </span>
+                </li>
+                {% else %}
+                <li class="list-group-item text-muted">No hidden gems found</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Controversial -->
+        <div class="card mb-4">
+            <div class="card-header" style="background-color: #e83e8c; color: white;">
+                <i class="bi bi-lightning"></i> Controversial
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for item in controversial %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        {% if item.type == 'house' %}
+                        <a href="{{ url_for('houses.view_house', house_id=item.entity.id) }}">
+                            <i class="bi bi-building"></i> {{ item.entity.name }}
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('fragrances.view_fragrance', fragrance_id=item.entity.id) }}">
+                            <i class="bi bi-droplet"></i> {{ item.entity.name }}
+                        </a>
+                        {% endif %}
+                    </div>
+                    <span class="text-muted">
+                        <i class="bi bi-chat-dots"></i> {{ item.score.mention_count }}
+                    </span>
+                </li>
+                {% else %}
+                <li class="list-group-item text-muted">No controversial items</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Fragrances - Candle Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-droplet"></i> Fragrances</h1>
+    <a href="{{ url_for('fragrances.create_fragrance') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Add Fragrance
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" class="form-control" placeholder="Name, notes..."
+                       value="{{ current_filters.search }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">House</label>
+                <select name="house_id" class="form-select">
+                    <option value="">All Houses</option>
+                    {% for house in houses %}
+                    <option value="{{ house.id }}" {% if current_filters.house_id == house.id %}selected{% endif %}>
+                        {{ house.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Price Tier</label>
+                <select name="price_tier" class="form-select">
+                    <option value="">All Tiers</option>
+                    {% for tier in price_tiers %}
+                    <option value="{{ tier }}" {% if current_filters.price_tier == tier %}selected{% endif %}>
+                        {{ tier|capitalize }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="discontinued" class="form-select">
+                    <option value="">All</option>
+                    <option value="no" {% if current_filters.discontinued == 'no' %}selected{% endif %}>Active</option>
+                    <option value="yes" {% if current_filters.discontinued == 'yes' %}selected{% endif %}>Discontinued</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-search"></i> Filter
+                </button>
+                <a href="{{ url_for('fragrances.list_fragrances') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Fragrances Table -->
+<div class="card">
+    <div class="card-body">
+        <table id="fragrancesTable" class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>House</th>
+                    <th>Notes</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fragrance in fragrances %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('fragrances.view_fragrance', fragrance_id=fragrance.id) }}" class="fw-bold">
+                            {{ fragrance.name }}
+                        </a>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('houses.view_house', house_id=fragrance.house_id) }}">
+                            {{ fragrance.house.name }}
+                        </a>
+                        {% if fragrance.house.price_tier %}
+                        <span class="badge badge-{{ fragrance.house.price_tier }}" style="font-size: 0.6rem;">
+                            {{ fragrance.house.price_tier }}
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if fragrance.notes_top or fragrance.notes_middle or fragrance.notes_base %}
+                        <small class="text-muted">
+                            {{ [fragrance.notes_top, fragrance.notes_middle, fragrance.notes_base]|select|join(', ')|truncate(40) }}
+                        </small>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if fragrance.price_usd %}
+                        ${{ "%.0f"|format(fragrance.price_usd) }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if fragrance.discontinued %}
+                        <span class="badge bg-secondary">Discontinued</span>
+                        {% else %}
+                        <span class="badge bg-success">Active</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('fragrances.edit_fragrance', fragrance_id=fragrance.id) }}"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        No fragrances found. <a href="{{ url_for('fragrances.create_fragrance') }}">Add one!</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#fragrancesTable').DataTable({
+        paging: true,
+        pageLength: 25,
+        order: [[1, 'asc'], [0, 'asc']],
+        columnDefs: [
+            { orderable: false, targets: -1 }
+        ]
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if house else 'New' }} House - Candle Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-building"></i> {{ 'Edit' if house else 'New' }} Candle House
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" required
+                               value="{{ house.name if house else '' }}" placeholder="e.g., Diptyque">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="website" class="form-label">Website</label>
+                        <input type="url" class="form-control" id="website" name="website"
+                               value="{{ house.website if house else '' }}" placeholder="https://...">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="country" class="form-label">Country</label>
+                            <input type="text" class="form-control" id="country" name="country"
+                                   value="{{ house.country if house else '' }}" placeholder="e.g., France">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="price_tier" class="form-label">Price Tier</label>
+                            <select class="form-select" id="price_tier" name="price_tier">
+                                <option value="">Select tier...</option>
+                                {% for tier in price_tiers %}
+                                <option value="{{ tier }}"
+                                        {% if house and house.price_tier == tier %}selected{% endif %}>
+                                    {{ tier|capitalize }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3"
+                                  placeholder="Any additional notes...">{{ house.notes if house else '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('houses.view_house', house_id=house.id) if house else url_for('houses.list_houses') }}"
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg"></i> {{ 'Save Changes' if house else 'Create House' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
